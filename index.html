@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CineDB — Sistema de Gerenciamento e Avaliação de Filmes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05080F;
+  --bg2:#080C17;
+  --bg3:#0B1020;
+  --surface:#0F1525;
+  --surface2:#131929;
+  --gold:#E8A020;
+  --gold2:#FFD166;
+  --golddim:rgba(232,160,32,.1);
+  --teal:#17A98E;
+  --teal2:#20CEB8;
+  --tealdim:rgba(23,169,142,.1);
+  --purple:#8B5CF6;
+  --purpledim:rgba(139,92,246,.1);
+  --blue:#3B82F6;
+  --green:#22C55E;
+  --red:#EF4444;
+  --reddim:rgba(239,68,68,.08);
+  --text:#EDF2F7;
+  --text2:#CBD5E1;
+  --muted:#64748B;
+  --mutedlt:#475569;
+  --border:rgba(255,255,255,.07);
+  --border2:rgba(255,255,255,.04);
+  --T:'Syne',sans-serif;
+  --B:'DM Sans',sans-serif;
+  --r:20px;
+  --r2:14px;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--B);line-height:1.7;overflow-x:hidden;font-size:15px}
+a{text-decoration:none;color:inherit}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(232,160,32,.35);border-radius:4px}
+
+/* ─── NOISE TEXTURE ─── */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-repeat:repeat;background-size:200px;
+}
+
+/* ─── NAVBAR ─── */
+#nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 2.5rem;
+  transition:all .4s;
+}
+#nav.on{
+  background:rgba(5,8,15,.82);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:.65rem;font-family:var(--T);font-weight:800;font-size:1.1rem;letter-spacing:-.02em}
+.brand-icon{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold) 0%,var(--teal) 100%);
+  display:grid;place-items:center;font-size:.95rem;flex-shrink:0;
+}
+.brand-text .b{color:var(--gold)}.brand-text .w{color:var(--text)}
+.nl{display:flex;gap:.15rem;list-style:none;align-items:center}
+.nl a{
+  padding:.45rem .9rem;border-radius:10px;font-size:.82rem;font-weight:500;
+  color:var(--muted);transition:color .2s,background .2s;letter-spacing:.01em;
+}
+.nl a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-cta{
+  padding:.45rem 1.1rem !important;border-radius:10px !important;
+  background:linear-gradient(135deg,rgba(232,160,32,.15),rgba(23,169,142,.1)) !important;
+  border:1px solid rgba(232,160,32,.3) !important;
+  color:var(--gold) !important;font-weight:600 !important;
+}
+.nav-cta:hover{background:rgba(232,160,32,.22) !important;border-color:rgba(232,160,32,.5) !important;color:var(--gold) !important}
+
+.hbg{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:4px}
+.hbg span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px;transition:.3s}
+
+@media(max-width:820px){
+  .nl{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;
+    background:rgba(5,8,15,.98);backdrop-filter:blur(24px);
+    border-bottom:1px solid var(--border);}
+  .nl.open{display:flex}
+  .nl li{width:100%}
+  .nl li a{display:block;padding:1rem 2rem;border-bottom:1px solid var(--border2);font-size:.95rem}
+  .hbg{display:flex}
+}
+
+/* ─── HERO ─── */
+#hero{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:9rem 2rem 6rem;position:relative;overflow:hidden;
+}
+
+/* Grid lines */
+.h-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(23,169,142,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(23,169,142,.05) 1px,transparent 1px);
+  background-size:80px 80px;
+  mask-image:radial-gradient(ellipse 75% 75% at 50% 50%,black 30%,transparent 100%);
+}
+
+/* Orbs */
+.orb{position:absolute;border-radius:50%;filter:blur(100px);pointer-events:none;animation:orb-float 10s ease-in-out infinite}
+.orb1{width:600px;height:600px;background:radial-gradient(circle,rgba(23,169,142,.18),transparent 70%);top:-150px;left:-200px}
+.orb2{width:500px;height:500px;background:radial-gradient(circle,rgba(232,160,32,.15),transparent 70%);top:10%;right:-150px;animation-delay:-4s}
+.orb3{width:400px;height:400px;background:radial-gradient(circle,rgba(139,92,246,.15),transparent 70%);bottom:-100px;left:25%;animation-delay:-7s}
+
+@keyframes orb-float{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(25px,-35px) scale(1.04)}
+  66%{transform:translate(-18px,18px) scale(.97)}
+}
+
+/* Stars */
+.h-stars{position:absolute;inset:0;pointer-events:none}
+.star{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:twinkle calc(2s + var(--d,0s)) ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.1}50%{opacity:.6}}
+
+.h-content{position:relative;z-index:1;max-width:900px}
+
+.h-eyebrow{
+  display:inline-flex;align-items:center;gap:.6rem;
+  padding:.4rem 1.1rem;border-radius:100px;
+  background:rgba(232,160,32,.07);border:1px solid rgba(232,160,32,.22);
+  font-size:.7rem;font-weight:600;color:var(--gold);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:2rem;
+}
+.pulse-dot{width:5px;height:5px;background:var(--gold);border-radius:50%;animation:dot-blink 1.6s ease-in-out infinite}
+@keyframes dot-blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.2;transform:scale(.7)}}
+
+.h-title{
+  font-family:var(--T);
+  font-size:clamp(2.6rem,6vw,4.8rem);
+  font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-bottom:1.5rem;
+}
+.h-title .line1{display:block;color:rgba(255,255,255,.9)}
+.h-title .line2{
+  display:block;
+  background:linear-gradient(100deg,var(--gold) 0%,var(--gold2) 35%,var(--teal2) 80%,var(--teal) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  background-size:300% auto;animation:shimmer 5s linear infinite;
+}
+.h-title .line3{display:block;color:rgba(255,255,255,.45);font-size:.48em;font-weight:500;margin-top:.5rem;letter-spacing:-.01em}
+@keyframes shimmer{0%{background-position:0% center}100%{background-position:300% center}}
+
+.h-sub{font-size:1rem;color:var(--muted);margin-bottom:2.75rem;max-width:520px;margin-left:auto;margin-right:auto;line-height:1.75}
+
+.h-btns{display:flex;gap:.9rem;justify-content:center;flex-wrap:wrap;margin-bottom:3.5rem}
+
+.btn-gold{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.9rem 2.1rem;border-radius:100px;
+  background:linear-gradient(135deg,var(--gold) 0%,#c47a00 100%);
+  color:#050810;font-family:var(--T);font-weight:700;font-size:.875rem;letter-spacing:-.01em;
+  border:none;cursor:pointer;transition:transform .25s,box-shadow .25s;
+}
+.btn-gold:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(232,160,32,.4)}
+
+.btn-outline{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.9rem 2.1rem;border-radius:100px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  color:var(--text2);font-family:var(--T);font-weight:600;font-size:.875rem;
+  cursor:pointer;transition:transform .25s,border-color .25s,background .25s;
+}
+.btn-outline:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.07)}
+
+.h-stats{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap}
+.stat-pill{
+  display:flex;align-items:center;gap:.5rem;
+  padding:.5rem 1.1rem;border-radius:100px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+  font-size:.78rem;font-weight:400;color:var(--muted);
+}
+.stat-pill strong{color:var(--text);font-family:var(--T);font-size:.9rem;font-weight:700}
+.stat-pill .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+.scroll-ind{
+  position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;
+  color:var(--mutedlt);font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;
+  animation:bounce 2.8s ease-in-out infinite;
+}
+.scroll-ind::after{content:'';width:1px;height:36px;background:linear-gradient(to bottom,rgba(255,255,255,.25),transparent)}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+
+/* ─── SHARED ─── */
+.sec{padding:7rem 2rem}
+.ct{max-width:1160px;margin:0 auto}
+.sec-alt{background:var(--bg2)}
+.sec-dark{background:var(--bg3)}
+
+.s-tag{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.25rem .85rem;border-radius:100px;
+  background:var(--tealdim);border:1px solid rgba(23,169,142,.22);
+  font-size:.68rem;font-weight:600;color:var(--teal);
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:1.1rem;
+}
+.s-tag-gold{background:var(--golddim);border-color:rgba(232,160,32,.22);color:var(--gold)}
+.s-tag-purple{background:var(--purpledim);border-color:rgba(139,92,246,.22);color:var(--purple)}
+
+.s-title{
+  font-family:var(--T);font-size:clamp(1.9rem,3vw,2.8rem);
+  font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-bottom:.8rem;
+}
+.s-title span{
+  background:linear-gradient(100deg,var(--gold),var(--teal2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.s-sub{color:var(--muted);font-size:.9rem;max-width:580px;line-height:1.8}
+.s-head{margin-bottom:4rem}
+
+/* Glass card */
+.glass{
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--border);border-radius:var(--r);
+  transition:transform .3s,box-shadow .3s,border-color .3s;
+}
+.glass:hover{transform:translateY(-6px);box-shadow:0 24px 64px rgba(0,0,0,.5);border-color:rgba(255,255,255,.12)}
+
+/* AOS */
+.aos{opacity:0;transform:translateY(36px);transition:opacity .75s ease,transform .75s ease}
+.aos.vis{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}
+.d4{transition-delay:.32s}.d5{transition-delay:.40s}.d6{transition-delay:.48s}
+
+/* Callout */
+.callout{
+  display:flex;gap:.9rem;align-items:flex-start;
+  padding:1rem 1.25rem;border-radius:var(--r2);
+  background:rgba(255,255,255,.025);border-left:2px solid var(--teal);
+  margin-top:1.1rem;
+}
+.callout.gold{border-left-color:var(--gold)}
+.callout.purple{border-left-color:var(--purple)}
+.callout-icon{font-size:1.1rem;flex-shrink:0;margin-top:.05rem}
+.callout p{font-size:.82rem;color:var(--muted);line-height:1.7}
+.callout strong{color:var(--text);display:block;margin-bottom:.2rem;font-size:.875rem}
+
+/* ─── SOBRE ─── */
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1.25rem;margin-bottom:3rem}
+.feat{
+  position:relative;padding:2.25rem;border-radius:var(--r);overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);
+  transition:transform .3s,box-shadow .3s,border-color .3s;
+}
+.feat:hover{transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,.45);border-color:rgba(255,255,255,.1)}
+.feat::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--top-line,linear-gradient(90deg,var(--teal),var(--gold)));
+}
+.feat-num{
+  position:absolute;top:1.5rem;right:1.5rem;
+  font-family:var(--T);font-size:3.5rem;font-weight:800;
+  opacity:.05;line-height:1;color:var(--feat-col,#fff);
+}
+.feat-icon{font-size:1.85rem;margin-bottom:1rem;display:block}
+.feat h3{font-family:var(--T);font-size:1.1rem;font-weight:700;margin-bottom:.5rem;letter-spacing:-.02em}
+.feat p{color:var(--muted);font-size:.85rem;line-height:1.75}
+
+/* Flow */
+.flow{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;
+  padding:1.75rem 2rem;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+}
+.flow-lbl{width:100%;text-align:center;font-size:.68rem;color:var(--mutedlt);text-transform:uppercase;letter-spacing:.12em;margin-bottom:.6rem;font-family:var(--T)}
+.fn{
+  padding:.4rem 1rem;border-radius:100px;
+  font-family:var(--T);font-weight:700;font-size:.8rem;
+  transition:transform .2s;cursor:default;
+}
+.fn:hover{transform:scale(1.07)}
+.fa{color:var(--mutedlt);font-size:1.1rem;font-weight:300}
+
+/* ─── EQUIPE ─── */
+.team-wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem}
+@media(max-width:1100px){.team-wrap{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.team-wrap{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.team-wrap{grid-template-columns:1fr}}
+
+.tc{
+  padding:1.75rem 1.5rem;border-radius:var(--r);
+  border:1px solid var(--border);background:var(--surface);
+  position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s;
+}
+.tc::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at top left,var(--tc-glow,rgba(232,160,32,.05)),transparent 60%);
+}
+.tc:hover{transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.tc-bar{position:absolute;top:0;left:0;right:0;height:2px}
+.tc-n{font-family:var(--T);font-size:3rem;font-weight:800;opacity:.07;line-height:1;margin-bottom:.4rem}
+.tc-icon{font-size:1.3rem;margin-bottom:.5rem;display:block}
+.tc-name{font-family:var(--T);font-size:1.15rem;font-weight:800;margin-bottom:.2rem;letter-spacing:-.02em}
+.tc-role{font-size:.67rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.65rem;opacity:.8;font-family:var(--T)}
+.tc-desc{color:var(--muted);font-size:.79rem;line-height:1.6}
+
+/* ─── BANCO ─── */
+.db-legend{
+  display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:2.25rem;
+  padding:1rem 1.25rem;border-radius:var(--r2);
+  background:var(--surface);border:1px solid var(--border);
+}
+.leg-item{display:flex;align-items:center;gap:.4rem;font-size:.77rem;color:var(--muted)}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+.db-groups{display:flex;flex-direction:column;gap:1.75rem}
+.db-group{border-radius:var(--r);padding:1.75rem;border:1px solid rgba(255,255,255,.05);background:var(--surface)}
+.db-g-label{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.35rem 1rem;border-radius:100px;
+  font-family:var(--T);font-size:.7rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:1.25rem;
+}
+.db-t-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.9rem}
+.db-t{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+  border-radius:var(--r2);overflow:hidden;
+  transition:transform .25s,box-shadow .25s;
+}
+.db-t:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.db-th{padding:.55rem 1rem;font-family:var(--T);font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:.5rem;letter-spacing:-.01em}
+.db-th-icon{font-size:.85rem}
+.db-tb{padding:.75rem 1rem;display:flex;flex-direction:column;gap:.28rem}
+.f{font-size:.75rem;font-family:monospace;color:var(--muted);display:flex;align-items:baseline;gap:.4rem;padding:.12rem 0}
+.f.pk{color:var(--gold)}.f.fk{color:var(--teal)}.f.pkfk{color:#FF9F43}
+.f-type{font-size:.66rem;opacity:.55;font-style:italic}
+.f-note{font-size:.67rem;color:var(--mutedlt);font-style:italic;margin-top:.2rem;padding:.15rem .25rem;background:rgba(255,255,255,.02);border-radius:4px}
+
+/* Relation map */
+.rel-map{margin-top:2.5rem}
+.rel-title{font-family:var(--T);font-size:1.1rem;font-weight:700;margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem;letter-spacing:-.02em}
+.rel-sub{color:var(--muted);font-size:.84rem;margin-bottom:1.5rem}
+.rel-mini{
+  background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:var(--r2);padding:.75rem 1rem;font-size:.78rem;
+}
+.rel-mini-name{font-family:var(--T);font-weight:700;font-size:.85rem;margin-bottom:.3rem;letter-spacing:-.01em}
+
+/* ─── NORMALIZAÇÃO ─── */
+.norm-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2.5rem}
+.ntab{
+  padding:.55rem 1.4rem;border-radius:100px;border:1.5px solid;
+  font-family:var(--T);font-weight:700;font-size:.84rem;letter-spacing:-.01em;
+  cursor:pointer;background:transparent;transition:all .3s;
+}
+.ntab[data-t="1fn"]{border-color:var(--teal);color:var(--teal)}
+.ntab[data-t="1fn"].on{background:var(--teal);color:#fff;box-shadow:0 0 28px rgba(23,169,142,.45)}
+.ntab[data-t="2fn"]{border-color:var(--purple);color:var(--purple)}
+.ntab[data-t="2fn"].on{background:var(--purple);color:#fff;box-shadow:0 0 28px rgba(139,92,246,.45)}
+.ntab[data-t="3fn"]{border-color:var(--gold);color:var(--gold)}
+.ntab[data-t="3fn"].on{background:var(--gold);color:#05080F;box-shadow:0 0 28px rgba(232,160,32,.45)}
+
+.npane{display:none;animation:fadein .4s ease}
+.npane.on{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.norm-hero{
+  border-radius:var(--r);padding:2rem 2.5rem;margin-bottom:2rem;
+  display:flex;align-items:flex-start;gap:1.5rem;
+}
+.norm-icon{font-size:2.25rem;flex-shrink:0}
+.norm-rule-title{font-family:var(--T);font-size:1.2rem;font-weight:800;margin-bottom:.45rem;letter-spacing:-.03em}
+.norm-rule-desc{font-size:.88rem;color:var(--muted);line-height:1.8;max-width:600px}
+.norm-analogy{
+  margin-top:.75rem;display:flex;align-items:flex-start;gap:.5rem;
+  font-size:.81rem;color:var(--muted);line-height:1.65;font-style:italic;
+}
+.norm-analogy::before{content:'💡';font-style:normal;flex-shrink:0}
+
+/* Composite key visual */
+.comp-viz{
+  padding:2rem;border-radius:var(--r2);text-align:center;margin-bottom:1.5rem;
+  background:rgba(255,255,255,.02);border:1px solid var(--border);
+}
+.comp-explain{color:var(--muted);font-size:.82rem;margin-bottom:1.25rem;max-width:520px;margin-left:auto;margin-right:auto}
+.comp-row{display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.kbox{padding:.6rem 1.2rem;border-radius:10px;font-family:monospace;font-weight:700;font-size:.88rem}
+.kop{font-size:1.4rem;color:var(--mutedlt)}
+.klabel{font-size:.67rem;font-weight:600;margin-top:.3rem;text-align:center;opacity:.8;font-family:var(--T)}
+.comp-rule{
+  font-size:.83rem;color:var(--muted);max-width:480px;margin:0 auto;
+  padding:1rem;border-radius:var(--r2);background:rgba(255,255,255,.025);border:1px solid var(--border);
+  line-height:1.7;
+}
+.comp-rule strong{color:var(--text)}
+
+/* 3FN path */
+.path3{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.75rem;
+  padding:1.5rem;margin-top:1.5rem;
+  background:rgba(232,160,32,.04);border:1px solid rgba(232,160,32,.14);border-radius:var(--r2);
+}
+.pn{padding:.5rem 1.1rem;border-radius:8px;font-family:var(--T);font-weight:700;font-size:.83rem}
+.pa{color:var(--gold);font-size:1.3rem}
+.pnote{width:100%;text-align:center;font-size:.77rem;color:var(--muted);margin-top:.35rem}
+
+/* ─── baseAI ─── */
+.ai-grid{display:grid;grid-template-columns:1fr 1.6fr;gap:5rem;align-items:center}
+@media(max-width:860px){.ai-grid{grid-template-columns:1fr;gap:2.5rem}}
+.ai-left{text-align:center}
+.ai-img-wrap{position:relative;display:inline-block;margin-bottom:1.75rem}
+.ai-img-wrap::before{
+  content:'';position:absolute;inset:-3px;border-radius:30px;
+  background:linear-gradient(135deg,var(--gold),var(--teal),var(--purple));
+  z-index:0;animation:border-spin 5s linear infinite;
+}
+@keyframes border-spin{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
+.ai-img-wrap img{position:relative;z-index:1;width:210px;height:210px;object-fit:cover;border-radius:26px;display:block}
+.ai-logo{font-family:var(--T);font-size:2.8rem;font-weight:800;line-height:1;margin-bottom:.75rem;letter-spacing:-.04em}
+.ai-logo .base{color:rgba(255,255,255,.35)}
+.ai-logo .ai{color:var(--gold)}
+.ai-pwr{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.3rem .9rem;border-radius:100px;
+  background:var(--golddim);border:1px solid rgba(232,160,32,.22);
+  font-size:.73rem;font-weight:600;color:var(--gold);margin-bottom:1.25rem;font-family:var(--T);
+}
+.ai-desc{color:var(--muted);font-size:.875rem;line-height:1.8;max-width:300px;margin:0 auto}
+.ai-feats{display:flex;flex-direction:column;gap:.45rem;margin-top:1.25rem;text-align:left}
+.ai-feat{display:flex;align-items:flex-start;gap:.6rem;font-size:.82rem;color:var(--muted);line-height:1.5}
+.ai-feat::before{content:'✓';color:var(--teal);font-weight:800;font-size:.85rem;flex-shrink:0;margin-top:.05rem}
+
+.vid-header{margin-bottom:1rem}
+.vid-header h3{font-family:var(--T);font-size:1.3rem;font-weight:800;margin-bottom:.3rem;letter-spacing:-.03em}
+.vid-header p{color:var(--muted);font-size:.84rem}
+.vid-container{
+  position:relative;border-radius:var(--r);overflow:hidden;
+  border:1.5px solid rgba(232,160,32,.35);
+  box-shadow:0 0 50px rgba(232,160,32,.1),0 24px 80px rgba(0,0,0,.6);
+}
+.vid-container video{display:block;width:100%}
+.vid-note{font-size:.73rem;color:var(--mutedlt);margin-top:.9rem;font-style:italic;line-height:1.65}
+
+/* ─── FOOTER ─── */
+footer{
+  background:#030508;border-top:1px solid var(--border);
+  padding:3.5rem 2rem;text-align:center;
+}
+.f-logo-wrap{display:flex;align-items:center;justify-content:center;gap:.6rem;font-family:var(--T);font-size:1.15rem;font-weight:800;margin-bottom:.9rem;letter-spacing:-.02em}
+.f-logo-icon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--gold),var(--teal));display:grid;place-items:center;font-size:.8rem;flex-shrink:0}
+.f-team{color:var(--muted);font-size:.83rem;margin-bottom:.65rem}
+.f-divider{width:36px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:.9rem auto}
+.f-info{color:var(--mutedlt);font-size:.75rem}
+.f-info span{color:var(--gold)}
+
+/* ─── TECH BADGE ─── */
+.tech-badge{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.35rem .9rem;border-radius:8px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  font-size:.72rem;font-weight:500;color:var(--muted);font-family:monospace;
+  margin:.2rem;
+}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="nav">
+  <a href="#hero" class="brand">
+    <div class="brand-icon">🎬</div>
+    <div class="brand-text"><span class="b">Cine</span><span class="w">DB</span></div>
+  </a>
+  <button class="hbg" id="hbg" aria-label="Menu"><span></span><span></span><span></span></button>
+  <ul class="nl" id="nl">
+    <li><a href="#sobre">Sobre</a></li>
+    <li><a href="#equipe">Equipe</a></li>
+    <li><a href="#banco">Banco</a></li>
+    <li><a href="#normalizacao">Normalização</a></li>
+    <li><a href="#baseai" class="nav-cta">baseAI ✨</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="h-grid"></div>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <div class="h-stars" id="stars"></div>
+  <div class="h-content">
+    <div class="h-eyebrow"><span class="pulse-dot"></span>Projeto Acadêmico · Análise e Desenvolvimento de Sistemas</div>
+    <h1 class="h-title">
+      <span class="line1">Sistema de Gerenciamento</span>
+      <span class="line2">e Avaliação de Filmes</span>
+      <span class="line3">Banco de dados relacional · MySQL · 10 tabelas</span>
+    </h1>
+    <p class="h-sub">Um sistema completo que organiza filmes, atores, usuários e avaliações usando um banco de dados bem estruturado — criado do zero por 5 alunos de ADS.</p>
+    <div class="h-btns">
+      <a href="#sobre" class="btn-gold">
+        Explorar o Projeto
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </a>
+      <a href="#banco" class="btn-outline">Ver o Banco de Dados →</a>
+    </div>
+    <div class="h-stats">
+      <div class="stat-pill"><span class="dot" style="background:var(--teal)"></span><strong>10</strong> tabelas</div>
+      <div class="stat-pill"><span class="dot" style="background:var(--gold)"></span><strong>5</strong> devs</div>
+      <div class="stat-pill"><span class="dot" style="background:var(--purple)"></span><strong>3</strong> formas normais</div>
+      <div class="stat-pill"><span class="dot" style="background:var(--green)"></span><strong>1</strong> IA embarcada</div>
+    </div>
+  </div>
+  <div class="scroll-ind">Rolar</div>
+</section>
+
+<!-- SOBRE -->
+<section class="sec sec-alt" id="sobre">
+  <div class="ct">
+    <div class="s-head aos">
+      <div class="s-tag">O Sistema</div>
+      <h2 class="s-title">O que este sistema <span>faz exatamente?</span></h2>
+      <p class="s-sub">Pense nele como o "banco de dados por trás" de um serviço de streaming. Ele guarda tudo que importa: filmes, usuários, avaliações e quem está em cada filme.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat aos d1" style="--top-line:linear-gradient(90deg,var(--teal),var(--teal2));--feat-col:var(--teal)">
+        <span class="feat-num">1</span>
+        <span class="feat-icon">🎬</span>
+        <h3>Cadastro de Filmes</h3>
+        <p>Cada filme tem seu registro completo: título, sinopse, duração em minutos, a qual gênero pertence e qual é a classificação etária indicada.</p>
+        <div class="callout" style="border-left-color:var(--teal)">
+          <span class="callout-icon">💾</span>
+          <p><strong>O que isso resolve?</strong> Sem um banco de dados, as informações ficariam espalhadas em arquivos de texto ou planilhas — impossível de pesquisar ou relacionar.</p>
+        </div>
+      </div>
+      <div class="feat aos d2" style="--top-line:linear-gradient(90deg,var(--gold),var(--gold2));--feat-col:var(--gold)">
+        <span class="feat-num">2</span>
+        <span class="feat-icon">⭐</span>
+        <h3>Avaliação de Usuários</h3>
+        <p>Usuários cadastrados podem avaliar qualquer filme com uma nota de 1 a 5, escrever um comentário e a data é registrada automaticamente.</p>
+        <div class="callout gold">
+          <span class="callout-icon">📅</span>
+          <p><strong>Dado é diferente de informação:</strong> "nota = 4.5" é um dado. "O usuário João deu 4.5 para Interstellar em 12/01/2025" é uma informação. O banco transforma dados em informação.</p>
+        </div>
+      </div>
+      <div class="feat aos d3" style="--top-line:linear-gradient(90deg,var(--purple),#a78bfa);--feat-col:var(--purple)">
+        <span class="feat-num">3</span>
+        <span class="feat-icon">🗂️</span>
+        <h3>Organização Completa</h3>
+        <p>O banco relaciona atores, plataformas de streaming, gêneros e classificações etárias — tudo conectado de forma inteligente, sem repetição de dados.</p>
+        <div class="callout purple">
+          <span class="callout-icon">🔗</span>
+          <p><strong>Por que relacionar?</strong> Se "Netflix" muda de nome, você atualiza em um lugar só — e todas as tabelas que referenciam ela se atualizam automaticamente.</p>
+        </div>
+      </div>
+    </div>
+    <div class="flow aos">
+      <div class="flow-lbl">Como o projeto foi construído — passo a passo</div>
+      <span class="fn" style="background:rgba(34,197,94,.1);color:#22c55e;border:1px solid rgba(34,197,94,.25)">1. Yago levanta requisitos</span>
+      <span class="fa">→</span>
+      <span class="fn" style="background:rgba(168,85,247,.1);color:#a855f7;border:1px solid rgba(168,85,247,.25)">2. Victor cria o MER</span>
+      <span class="fa">→</span>
+      <span class="fn" style="background:rgba(249,115,22,.1);color:#f97316;border:1px solid rgba(249,115,22,.25)">3. Jeff normaliza</span>
+      <span class="fa">→</span>
+      <span class="fn" style="background:rgba(59,130,246,.1);color:#3b82f6;border:1px solid rgba(59,130,246,.25)">4. Jota implementa no MySQL</span>
+      <span class="fa">→</span>
+      <span class="fn" style="background:rgba(232,160,32,.1);color:var(--gold);border:1px solid rgba(232,160,32,.25)">5. Mateus testa e valida</span>
+    </div>
+  </div>
+</section>
+
+<!-- EQUIPE -->
+<section class="sec" id="equipe">
+  <div class="ct">
+    <div class="s-head aos">
+      <div class="s-tag">A Equipe</div>
+      <h2 class="s-title">Quem fez <span>isso acontecer</span></h2>
+      <p class="s-sub">Cinco estudantes, cada um responsável por uma etapa crítica — do papel à implementação final no MySQL.</p>
+    </div>
+    <div class="team-wrap">
+      <div class="tc aos d1" style="--tc-glow:rgba(34,197,94,.07)">
+        <div class="tc-bar" style="background:#22c55e"></div>
+        <span class="tc-icon">📋</span>
+        <div class="tc-n" style="color:#22c55e">01</div>
+        <div class="tc-name">Yago</div>
+        <div class="tc-role" style="color:#22c55e">Analista de Requisitos</div>
+        <div class="tc-desc">Conversou com os "clientes" imaginários, entendeu o que o sistema precisava fazer e escreveu as regras de negócio — o ponto de partida de tudo.</div>
+      </div>
+      <div class="tc aos d2" style="--tc-glow:rgba(168,85,247,.07)">
+        <div class="tc-bar" style="background:#a855f7"></div>
+        <span class="tc-icon">🗺️</span>
+        <div class="tc-n" style="color:#a855f7">02</div>
+        <div class="tc-name">Victor</div>
+        <div class="tc-role" style="color:#a855f7">Modelagem Conceitual</div>
+        <div class="tc-desc">Criou o MER (Modelo Entidade-Relacionamento) — o "mapa" do banco, desenhando as entidades, atributos e como elas se conectam, usando draw.io.</div>
+      </div>
+      <div class="tc aos d3" style="--tc-glow:rgba(249,115,22,.07)">
+        <div class="tc-bar" style="background:#f97316"></div>
+        <span class="tc-icon">⚙️</span>
+        <div class="tc-n" style="color:#f97316">03</div>
+        <div class="tc-name">Jeff</div>
+        <div class="tc-role" style="color:#f97316">Modelagem Lógica</div>
+        <div class="tc-desc">Transformou o MER em tabelas reais, definiu as chaves primárias e estrangeiras e aplicou as três formas de normalização para evitar redundâncias.</div>
+      </div>
+      <div class="tc aos d4" style="--tc-glow:rgba(59,130,246,.07)">
+        <div class="tc-bar" style="background:#3b82f6"></div>
+        <span class="tc-icon">💻</span>
+        <div class="tc-n" style="color:#3b82f6">04</div>
+        <div class="tc-name">Jota</div>
+        <div class="tc-role" style="color:#3b82f6">Desenvolvimento Físico</div>
+        <div class="tc-desc">Abriu o MySQL Workbench e escreveu todos os comandos SQL (CREATE TABLE, FOREIGN KEY etc.) para colocar o banco de verdade no servidor.</div>
+      </div>
+      <div class="tc aos d5" style="--tc-glow:rgba(232,160,32,.07)">
+        <div class="tc-bar" style="background:var(--gold)"></div>
+        <span class="tc-icon">🧪</span>
+        <div class="tc-n" style="color:var(--gold)">05</div>
+        <div class="tc-name">Mateus</div>
+        <div class="tc-role" style="color:var(--gold)">Testes e Validação</div>
+        <div class="tc-desc">Inseriu dados reais de teste, rodou consultas (SELECTs), verificou se as regras de negócio estavam funcionando e validou cada requisito definido pelo Yago.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BANCO -->
+<section class="sec sec-alt" id="banco">
+  <div class="ct">
+    <div class="s-head aos">
+      <div class="s-tag">Banco de Dados</div>
+      <h2 class="s-title">Estrutura do <span>Banco de Dados</span></h2>
+      <p class="s-sub">10 tabelas organizadas em grupos temáticos. Cada tabela guarda um tipo específico de informação e se conecta às outras por meio de chaves.</p>
+    </div>
+
+    <div class="db-legend aos">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--gold)"></div><strong style="color:var(--gold);margin-right:.3rem">🔑 PK</strong> = Chave Primária — identifica cada linha de forma única (como um CPF)</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--teal)"></div><strong style="color:var(--teal);margin-right:.3rem">🔗 FK</strong> = Chave Estrangeira — referencia outra tabela (cria o relacionamento)</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#FF9F43"></div><strong style="color:#FF9F43;margin-right:.3rem">🔑🔗</strong> = Chave Primária E Estrangeira ao mesmo tempo</div>
+    </div>
+
+    <div class="db-groups">
+
+      <!-- Catálogo -->
+      <div class="db-group aos">
+        <div class="db-g-label" style="background:rgba(23,169,142,.12);color:var(--teal);border:1px solid rgba(23,169,142,.22)">
+          🗂️ Grupo 1 — Catálogo de Filmes
+        </div>
+        <div class="db-t-grid">
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(23,169,142,.15);color:var(--teal)"><span class="db-th-icon">🎬</span>Filme</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_filme <span class="f-type">INT · identificador único</span></div>
+              <div class="f fk">🔗 ID_genero <span class="f-type">INT NOT NULL</span></div>
+              <div class="f fk">🔗 ID_classificacao <span class="f-type">INT</span></div>
+              <div class="f">· Titulo <span class="f-type">VARCHAR(200) NOT NULL</span></div>
+              <div class="f">· Sinopse <span class="f-type">TEXT</span></div>
+              <div class="f">· Duracao <span class="f-type">INT · minutos</span></div>
+            </div>
+          </div>
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(23,169,142,.15);color:var(--teal)"><span class="db-th-icon">🏷️</span>Genero</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_genero <span class="f-type">INT</span></div>
+              <div class="f">· Nome <span class="f-type">VARCHAR(50) NOT NULL</span></div>
+              <div class="f-note">ex: Ação, Drama, Comédia</div>
+            </div>
+          </div>
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(23,169,142,.15);color:var(--teal)"><span class="db-th-icon">🔞</span>Classificacao</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_classificacao <span class="f-type">INT</span></div>
+              <div class="f fk">🔗 ID_faixa <span class="f-type">INT NOT NULL</span></div>
+              <div class="f-note">tabela intermediária entre Filme e Faixa_Etaria</div>
+            </div>
+          </div>
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(23,169,142,.15);color:var(--teal)"><span class="db-th-icon">📊</span>Faixa_Etaria</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_faixa <span class="f-type">INT</span></div>
+              <div class="f">· faixa <span class="f-type">VARCHAR(10) NOT NULL</span></div>
+              <div class="f">· descricao <span class="f-type">VARCHAR(100)</span></div>
+              <div class="f-note">ex: faixa = "+16", descricao = "Violência moderada"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pessoas -->
+      <div class="db-group aos">
+        <div class="db-g-label" style="background:rgba(139,92,246,.12);color:#a78bfa;border:1px solid rgba(139,92,246,.22)">
+          👥 Grupo 2 — Pessoas
+        </div>
+        <div class="db-t-grid">
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(139,92,246,.15);color:#a78bfa"><span class="db-th-icon">👤</span>Usuario</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_usuario <span class="f-type">INT</span></div>
+              <div class="f">· nome <span class="f-type">VARCHAR(100) NOT NULL</span></div>
+              <div class="f">· email <span class="f-type">VARCHAR(150) NOT NULL</span></div>
+              <div class="f">· senha <span class="f-type">VARCHAR(255) NOT NULL</span></div>
+              <div class="f-note">senha armazenada de forma criptografada</div>
+            </div>
+          </div>
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(139,92,246,.15);color:#a78bfa"><span class="db-th-icon">🎭</span>Ator</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_ator <span class="f-type">INT</span></div>
+              <div class="f">· Nome <span class="f-type">VARCHAR(100) NOT NULL</span></div>
+              <div class="f">· data_nascimento <span class="f-type">DATE</span></div>
+              <div class="f">· nacionalidade <span class="f-type">VARCHAR(50)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disponibilidade -->
+      <div class="db-group aos">
+        <div class="db-g-label" style="background:rgba(59,130,246,.12);color:#60a5fa;border:1px solid rgba(59,130,246,.22)">
+          📡 Grupo 3 — Disponibilidade e Elenco
+        </div>
+        <div class="db-t-grid">
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(59,130,246,.15);color:#60a5fa"><span class="db-th-icon">📺</span>Plataforma</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_plataforma <span class="f-type">INT</span></div>
+              <div class="f">· nome <span class="f-type">VARCHAR(100) NOT NULL</span></div>
+              <div class="f">· tipo <span class="f-type">VARCHAR(50) NOT NULL</span></div>
+              <div class="f-note">ex: nome = "Netflix", tipo = "Streaming"</div>
+            </div>
+          </div>
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(59,130,246,.15);color:#60a5fa"><span class="db-th-icon">🔗</span>Filme_Ator</div>
+            <div class="db-tb">
+              <div class="f pkfk">🔑🔗 ID_filme <span class="f-type">INT NOT NULL</span></div>
+              <div class="f pkfk">🔑🔗 ID_ator <span class="f-type">INT NOT NULL</span></div>
+              <div class="f-note">chave composta · registra qual ator está em qual filme</div>
+            </div>
+          </div>
+          <div class="db-t">
+            <div class="db-th" style="background:rgba(59,130,246,.15);color:#60a5fa"><span class="db-th-icon">🔗</span>Filme_Plataforma</div>
+            <div class="db-tb">
+              <div class="f pkfk">🔑🔗 ID_filme <span class="f-type">INT NOT NULL</span></div>
+              <div class="f pkfk">🔑🔗 ID_plataforma <span class="f-type">INT NOT NULL</span></div>
+              <div class="f-note">chave composta · em qual plataforma o filme está disponível</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interação -->
+      <div class="db-group aos">
+        <div class="db-g-label" style="background:rgba(232,160,32,.12);color:var(--gold);border:1px solid rgba(232,160,32,.22)">
+          ⭐ Grupo 4 — Interação dos Usuários
+        </div>
+        <div class="db-t-grid">
+          <div class="db-t" style="max-width:320px">
+            <div class="db-th" style="background:rgba(232,160,32,.15);color:var(--gold)"><span class="db-th-icon">📝</span>Avaliacao</div>
+            <div class="db-tb">
+              <div class="f pk">🔑 ID_avaliacao <span class="f-type">INT</span></div>
+              <div class="f fk">🔗 ID_usuario <span class="f-type">INT NOT NULL</span></div>
+              <div class="f fk">🔗 ID_filme <span class="f-type">INT NOT NULL</span></div>
+              <div class="f">· nota <span class="f-type">DECIMAL(3,1) · ex: 4.5</span></div>
+              <div class="f">· comentario <span class="f-type">TEXT</span></div>
+              <div class="f">· data_avaliacao <span class="f-type">DATE</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mapa de Relacionamentos -->
+    <div class="aos" style="margin-top:2.5rem">
+      <div style="font-family:var(--T);font-size:1.1rem;font-weight:800;margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem;letter-spacing:-.02em">🗺️ Como as tabelas se conectam</div>
+      <div style="color:var(--muted);font-size:.84rem;margin-bottom:1.5rem">A tabela <strong>Filme</strong> é o centro do sistema — quase tudo se relaciona com ela direta ou indiretamente.</div>
+      <div style="padding:1.75rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow-x:auto">
+        <div style="display:flex;gap:1rem;flex-direction:column;min-width:500px">
+          <div style="display:flex;align-items:center;gap:.75rem;justify-content:center;flex-wrap:wrap">
+            <div class="rel-mini" style="border-color:rgba(23,169,142,.28);text-align:center">
+              <div class="rel-mini-name" style="color:var(--teal)">Faixa_Etaria</div>
+            </div>
+            <div style="color:var(--teal);font-size:.78rem;white-space:nowrap">→ fornece faixa →</div>
+            <div class="rel-mini" style="border-color:rgba(23,169,142,.28);text-align:center">
+              <div class="rel-mini-name" style="color:var(--teal)">Classificacao</div>
+            </div>
+            <div style="color:var(--teal);font-size:.78rem;white-space:nowrap">→ classifica →</div>
+            <div style="background:linear-gradient(135deg,rgba(232,160,32,.12),rgba(23,169,142,.1));border:1.5px solid rgba(232,160,32,.4);border-radius:var(--r2);padding:1rem 1.5rem;text-align:center;min-width:130px;">
+              <div style="font-family:var(--T);font-weight:800;color:var(--gold);font-size:1rem;margin-bottom:.4rem">🎬 Filme</div>
+              <div style="font-size:.67rem;font-family:monospace;color:var(--muted);line-height:1.75">
+                <div style="color:var(--gold)">🔑 ID_filme</div>
+                <div style="color:var(--teal)">🔗 ID_genero</div>
+                <div style="color:var(--teal)">🔗 ID_classif.</div>
+                <div>· Titulo</div>
+                <div>· Sinopse</div>
+                <div>· Duracao</div>
+              </div>
+            </div>
+            <div style="color:var(--teal);font-size:.78rem;white-space:nowrap">← tem gênero ←</div>
+            <div class="rel-mini" style="border-color:rgba(23,169,142,.28);text-align:center">
+              <div class="rel-mini-name" style="color:var(--teal)">Genero</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:center"><div style="width:1px;height:28px;background:linear-gradient(to bottom,rgba(232,160,32,.35),transparent)"></div></div>
+          <div style="display:flex;align-items:flex-start;gap:1rem;justify-content:center;flex-wrap:wrap">
+            <div style="display:flex;flex-direction:column;gap:.75rem;align-items:flex-end">
+              <div class="rel-mini" style="border-color:rgba(139,92,246,.28)">
+                <div class="rel-mini-name" style="color:#a78bfa">Usuario</div>
+                <div style="font-size:.67rem;color:var(--mutedlt)">avalia filmes ↗</div>
+              </div>
+              <div class="rel-mini" style="border-color:rgba(59,130,246,.28)">
+                <div class="rel-mini-name" style="color:#60a5fa">Ator</div>
+                <div style="font-size:.67rem;color:var(--mutedlt)">participa de filmes ↗</div>
+              </div>
+              <div class="rel-mini" style="border-color:rgba(59,130,246,.28)">
+                <div class="rel-mini-name" style="color:#60a5fa">Plataforma</div>
+                <div style="font-size:.67rem;color:var(--mutedlt)">exibe filmes ↗</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:.75rem">
+              <div class="rel-mini" style="border-color:rgba(232,160,32,.28)">
+                <div class="rel-mini-name" style="color:var(--gold)">Avaliacao</div>
+                <div style="font-size:.67rem;font-family:monospace;color:var(--muted)"><span style="color:var(--gold)">🔑</span> ID_avaliacao<br><span style="color:var(--teal)">🔗</span> ID_usuario · <span style="color:var(--teal)">🔗</span> ID_filme</div>
+              </div>
+              <div class="rel-mini" style="border-color:rgba(59,130,246,.28)">
+                <div class="rel-mini-name" style="color:#60a5fa">Filme_Ator</div>
+                <div style="font-size:.67rem;font-family:monospace;color:var(--muted)"><span style="color:#FF9F43">🔑🔗</span> ID_filme · <span style="color:#FF9F43">🔑🔗</span> ID_ator</div>
+              </div>
+              <div class="rel-mini" style="border-color:rgba(59,130,246,.28)">
+                <div class="rel-mini-name" style="color:#60a5fa">Filme_Plataforma</div>
+                <div style="font-size:.67rem;font-family:monospace;color:var(--muted)"><span style="color:#FF9F43">🔑🔗</span> ID_filme · <span style="color:#FF9F43">🔑🔗</span> ID_plataforma</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NORMALIZAÇÃO -->
+<section class="sec" id="normalizacao">
+  <div class="ct">
+    <div class="s-head aos">
+      <div class="s-tag s-tag-gold">Normalização</div>
+      <h2 class="s-title">Formas Normais — <span>como deixamos o banco organizado</span></h2>
+      <p class="s-sub">Normalização é o processo de organizar um banco de dados para evitar repetição de dados e inconsistências. Existem 3 regras principais — chamadas de "formas normais". Nosso banco cumpre todas elas.</p>
+    </div>
+    <div class="callout gold aos" style="margin-bottom:2.5rem;max-width:680px">
+      <span class="callout-icon">📖</span>
+      <p><strong>Por que normalizar?</strong> Imagine uma planilha onde "Ação" aparece escrito 500 vezes. Se você errar a grafia uma vez, fica "Acção" em algumas linhas. No banco normalizado, "Ação" existe em um único lugar na tabela Genero — e todos os filmes apontam para ela. Erro zero.</p>
+    </div>
+
+    <div class="aos">
+      <div class="norm-tabs">
+        <button class="ntab on" data-t="1fn" onclick="tab('1fn')">📐 1ª Forma Normal (1FN)</button>
+        <button class="ntab"    data-t="2fn" onclick="tab('2fn')">🔗 2ª Forma Normal (2FN)</button>
+        <button class="ntab"    data-t="3fn" onclick="tab('3fn')">🎯 3ª Forma Normal (3FN)</button>
+      </div>
+
+      <!-- 1FN -->
+      <div class="npane on" id="p-1fn">
+        <div class="norm-hero" style="background:rgba(23,169,142,.07);border:1px solid rgba(23,169,142,.18)">
+          <span class="norm-icon">📐</span>
+          <div>
+            <div class="norm-rule-title" style="color:var(--teal)">Primeira Forma Normal (1FN)</div>
+            <div class="norm-rule-desc">
+              <strong style="color:var(--text)">Regra:</strong> Cada célula da tabela deve conter <em>um único valor</em> — sem listas, sem múltiplos itens separados por vírgula, sem campos "misturados".<br><br>
+              Todo campo deve ser atômico (do grego "átomo" = indivisível). Se você precisar de uma vírgula para separar coisas dentro de um campo, a 1FN está sendo violada.
+            </div>
+            <div class="norm-analogy">Analogia: uma caixa de arquivo com pastas separadas é 1FN. Jogar tudo numa pasta só chamada "filmes e gêneros e plataformas" não é.</div>
+          </div>
+        </div>
+        <div class="callout" style="border-left-color:var(--teal);max-width:700px">
+          <span class="callout-icon">✅</span>
+          <p><strong>Como aplicamos no CineDB:</strong> Gênero, Plataforma e Faixa Etária são tabelas separadas, cada uma com um único campo de nome atômico. O Filme referencia cada uma delas por chave estrangeira — sem vírgulas, sem listas dentro de campos.</p>
+        </div>
+      </div>
+
+      <!-- 2FN -->
+      <div class="npane" id="p-2fn">
+        <div class="norm-hero" style="background:rgba(139,92,246,.07);border:1px solid rgba(139,92,246,.18)">
+          <span class="norm-icon">🔗</span>
+          <div>
+            <div class="norm-rule-title" style="color:#a78bfa">Segunda Forma Normal (2FN)</div>
+            <div class="norm-rule-desc">
+              <strong style="color:var(--text)">Regra:</strong> A tabela já deve estar na 1FN. E mais: quando a <em>chave primária é composta</em> (formada por dois ou mais campos), todos os outros campos devem depender da chave <em>inteira</em> — não de apenas uma parte dela.<br><br>
+              Se um atributo depende só de metade da chave, ele está no lugar errado.
+            </div>
+            <div class="norm-analogy">Analogia: se a nota final depende do ID do aluno E do ID da disciplina, o campo "nome do aluno" não deveria estar nessa tabela — ele depende só do ID do aluno.</div>
+          </div>
+        </div>
+        <div class="comp-viz">
+          <p class="comp-explain">Em nosso banco, <strong style="color:#a78bfa">Filme_Ator</strong> e <strong style="color:#a78bfa">Filme_Plataforma</strong> usam chave composta:</p>
+          <div class="comp-row">
+            <div>
+              <div class="kbox" style="background:rgba(139,92,246,.12);color:#a78bfa;border:1.5px solid rgba(139,92,246,.35)">ID_filme</div>
+              <div class="klabel" style="color:#a78bfa">FK → Filme</div>
+            </div>
+            <span class="kop">+</span>
+            <div>
+              <div class="kbox" style="background:rgba(139,92,246,.12);color:#a78bfa;border:1.5px solid rgba(139,92,246,.35)">ID_ator</div>
+              <div class="klabel" style="color:#a78bfa">FK → Ator</div>
+            </div>
+            <span class="kop" style="color:var(--gold)">=</span>
+            <div>
+              <div class="kbox" style="background:rgba(232,160,32,.1);color:var(--gold);border:1.5px solid rgba(232,160,32,.35)">PRIMARY KEY</div>
+              <div class="klabel" style="color:var(--gold)">chave composta</div>
+            </div>
+          </div>
+          <div class="comp-rule">
+            A tabela <strong>Filme_Ator</strong> guarda <em>apenas</em> a relação entre filme e ator. Ela não tem campos extras como "nome do ator" ou "título do filme" — esses ficam em suas próprias tabelas. Portanto, <strong>não existe dependência parcial</strong> → 2FN respeitada.
+          </div>
+        </div>
+      </div>
+
+      <!-- 3FN -->
+      <div class="npane" id="p-3fn">
+        <div class="norm-hero" style="background:rgba(232,160,32,.06);border:1px solid rgba(232,160,32,.18)">
+          <span class="norm-icon">🎯</span>
+          <div>
+            <div class="norm-rule-title" style="color:var(--gold)">Terceira Forma Normal (3FN)</div>
+            <div class="norm-rule-desc">
+              <strong style="color:var(--text)">Regra:</strong> A tabela já deve estar na 2FN. E mais: nenhum campo <em>não-chave</em> pode depender de outro campo <em>não-chave</em>. Todo campo deve depender <em>diretamente</em> da chave primária — e só dela.<br><br>
+              Se o campo B depende do campo C, e o campo C depende da PK, então B tem uma <em>dependência transitiva</em> — isso viola a 3FN.
+            </div>
+            <div class="norm-analogy">Analogia: em uma ficha de aluno, a cidade do CEP depende do CEP, e o CEP depende do ID do aluno. A cidade pertence a uma tabela de CEP — não a de aluno.</div>
+          </div>
+        </div>
+        <div class="path3">
+          <div class="pn" style="background:rgba(23,169,142,.12);color:var(--teal);border:1px solid rgba(23,169,142,.25)">🎬 Filme</div>
+          <span class="pa">——→</span>
+          <div style="text-align:center">
+            <div class="pn" style="background:rgba(232,160,32,.09);color:var(--gold);border:1px solid rgba(232,160,32,.22);margin-bottom:.25rem">🔞 Classificacao</div>
+            <div style="font-size:.64rem;color:var(--mutedlt)">guarda só o ID da faixa</div>
+          </div>
+          <span class="pa">——→</span>
+          <div style="text-align:center">
+            <div class="pn" style="background:rgba(139,92,246,.1);color:#a78bfa;border:1px solid rgba(139,92,246,.22);margin-bottom:.25rem">📊 Faixa_Etaria</div>
+            <div style="font-size:.64rem;color:var(--mutedlt)">guarda faixa e descricao</div>
+          </div>
+          <p class="pnote">A tabela Filme só referencia Classificacao via FK. A faixa e descrição ficam em Faixa_Etaria — zero repetição, zero dependência transitiva.</p>
+        </div>
+        <div class="callout gold" style="margin-top:1.5rem;max-width:700px">
+          <span class="callout-icon">✅</span>
+          <p><strong>Resultado:</strong> Se a descrição de uma faixa etária mudar, muda em UMA linha só, na tabela Faixa_Etaria. Nunca mais dado desatualizado espalhado pelo banco.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- baseAI -->
+<section class="sec sec-dark" id="baseai">
+  <div class="ct">
+    <div class="s-head aos">
+      <div class="s-tag s-tag-purple">Ferramenta IA</div>
+      <h2 class="s-title">Conheça o <span>baseAI</span></h2>
+      <p class="s-sub">Um bot desenvolvido pela própria equipe que lê a estrutura do banco e gera automaticamente um relatório verificando se as três formas normais estão sendo respeitadas.</p>
+    </div>
+    <div class="ai-grid">
+      <div class="ai-left aos">
+        <div class="ai-img-wrap">
+          <img src="./baseai-mascot.png" alt="baseAI — robô mascote dourado">
+        </div>
+        <div class="ai-logo"><span class="base">base</span><span class="ai">AI</span></div>
+        <div style="margin-bottom:1.25rem">
+          <span class="ai-pwr">⚡ Powered by Claude Code</span>
+        </div>
+        <p class="ai-desc">O baseAI analisa a estrutura do banco e emite um relatório completo verificando 1FN, 2FN e 3FN automaticamente — sem precisar que o professor revise linha por linha.</p>
+        <div class="ai-feats">
+          <div class="ai-feat">Detecta dependências transitivas automaticamente</div>
+          <div class="ai-feat">Identifica chaves compostas e dependências parciais</div>
+          <div class="ai-feat">Verifica atomicidade dos campos (1FN)</div>
+          <div class="ai-feat">Gera relatório em linguagem clara, sem jargão</div>
+          <div class="ai-feat">Desenvolvido 100% pela equipe usando Claude Code</div>
+        </div>
+        <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem">
+          <span class="tech-badge">claude code</span>
+          <span class="tech-badge">mysql</span>
+          <span class="tech-badge">python</span>
+        </div>
+      </div>
+      <div class="aos d2">
+        <div class="vid-header">
+          <h3>Veja o baseAI em ação</h3>
+          <p>Demonstração real do bot analisando o banco de filmes e emitindo o relatório de normalização</p>
+        </div>
+        <div class="vid-container">
+          <video src="./baseai-demo.mp4" controls>
+            Seu navegador não suporta reprodução de vídeo.
+          </video>
+        </div>
+        <p class="vid-note">O bot foi desenvolvido inteiramente como parte deste projeto acadêmico. Ele utiliza o motor do Claude Code para interpretar a estrutura das tabelas e validar automaticamente as regras de normalização de banco de dados — algo que normalmente exigiria revisão manual de um DBA (Administrador de Banco de Dados).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo-wrap">
+    <div class="f-logo-icon">🎬</div>
+    Sistema de Gerenciamento e Avaliação de Filmes
+  </div>
+  <div class="f-team">Yago · Victor · Jeff · Jota · Mateus</div>
+  <div class="f-divider"></div>
+  <div class="f-info">Desenvolvido com <span>baseAI</span> · Powered by <span>Claude Code</span> · Análise e Desenvolvimento de Sistemas · 2026</div>
+</footer>
+
+<script>
+// Stars
+(function(){
+  const wrap=document.getElementById('stars');
+  for(let i=0;i<55;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3).toFixed(1)}s;opacity:${(Math.random()*.4+.1).toFixed(2)}`;
+    wrap.appendChild(s);
+  }
+})();
+
+// Navbar
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>nav.classList.toggle('on',scrollY>30),{passive:true});
+
+// Mobile menu
+document.getElementById('hbg').addEventListener('click',()=>document.getElementById('nl').classList.toggle('open'));
+document.querySelectorAll('.nl a').forEach(a=>a.addEventListener('click',()=>document.getElementById('nl').classList.remove('open')));
+
+// AOS
+const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis')}),{threshold:.07,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.aos').forEach(el=>io.observe(el));
+
+// Tabs
+function tab(id){
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.npane').forEach(p=>p.classList.remove('on'));
+  document.querySelector('.ntab[data-t="'+id+'"]').classList.add('on');
+  document.getElementById('p-'+id).classList.add('on');
+}
+</script>
+</body>
+</html>
